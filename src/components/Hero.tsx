@@ -70,7 +70,7 @@ const Hero = () => {
                 alt="Neill Beauty - Maquillage professionnel"
                 className="w-full h-[400px] sm:h-[500px] lg:h-[600px] object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
+              <div className="absolute inset-0 bg-linear-to-t from-black/20 to-transparent"></div>
             </div>
             
             {/* Floating Badge */}

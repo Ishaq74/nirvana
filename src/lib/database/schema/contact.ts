@@ -1,7 +1,7 @@
-import { pgTable, varchar, integer, timestamp } from 'drizzle-orm/pg-core';
+import { pgTable, varchar, integer, timestamp, serial } from 'drizzle-orm/pg-core';
 
 export const contact = pgTable('contact', {
-  id: integer('id').primaryKey().notNull(),
+  id: serial('id').primaryKey(),
   name: varchar('name', { length: 128 }),
   email: varchar('email', { length: 256 }),
   phone: varchar('phone', { length: 64 }),

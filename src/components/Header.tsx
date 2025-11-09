@@ -39,7 +39,7 @@ const Header = ({ siteSettings }: HeaderProps) => {
   const navItems = getNavItems();
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-[60] bg-background/90 backdrop-blur-md border-b border-border">
+    <header className="fixed top-0 left-0 right-0 z-60 bg-background/90 backdrop-blur-md border-b border-border">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-20">
           {/* Logo */}
@@ -82,7 +82,7 @@ const Header = ({ siteSettings }: HeaderProps) => {
 
           {/* Mobile Menu Button */}
           <button
-            className="lg:hidden p-2 z-[70] relative"
+            className="lg:hidden p-2 z-70 relative"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
           >
             {isMenuOpen ? <X size={24} className="text-foreground" /> : <Menu size={24} className="text-foreground" />}
@@ -91,7 +91,7 @@ const Header = ({ siteSettings }: HeaderProps) => {
 
         {/* Mobile Menu */}
         {isMenuOpen && (
-          <div className="lg:hidden absolute top-full left-0 right-0 border-t border-border bg-background/95 backdrop-blur-md z-[65]">
+          <div className="lg:hidden absolute top-full left-0 right-0 border-t border-border bg-background/95 backdrop-blur-md z-65">
             <nav className="flex flex-col space-y-1 p-4">
               {navItems.map((item) => (
                 <a

@@ -1,16 +1,17 @@
 import type { APIRoute } from 'astro';
-import { DatabaseUtil } from '../../../lib/database';
+import { and, desc, eq } from 'drizzle-orm';
+import { getDrizzle } from '@lib/drizzle';
+import { invoices } from '@lib/database/schema/invoices';
+import { reservations } from '@lib/database/schema/reservations';
+import { requireSession } from '@lib/auth';
 
 export const prerender = false;
 
-// Authentication check helper
-function isAuthenticated(request: Request): boolean {
-  const cookie = request.headers.get('cookie');
-  return cookie?.includes('admin-session=authenticated') ?? false;
-}
+// DRY helper imported
 
 export const GET: APIRoute = async ({ request }) => {
-  if (!isAuthenticated(request)) {
+  const session = await requireSession(request.headers);
+  if (!session) {
     return new Response(JSON.stringify({ error: 'Non autorisé' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' }
@@ -18,18 +19,31 @@ export const GET: APIRoute = async ({ request }) => {
   }
 
   try {
-    const db = DatabaseUtil.getDatabase('reservations.sqlite');
-    
-    const invoices = db.prepare(`
-      SELECT i.*, r.name as customer_name, r.email as customer_email, r.service_name 
-      FROM invoices i
-      LEFT JOIN reservations r ON i.reservation_id = r.id
-      ORDER BY i.created_at DESC
-    `).all();
-    
-    
+  const db = (await getDrizzle())!;
+    const rows = await db
+      .select({
+        id: invoices.id,
+        invoiceNumber: invoices.invoiceNumber,
+        customerName: invoices.customerName,
+        customerEmail: invoices.customerEmail,
+        serviceName: invoices.serviceName,
+        amount: invoices.amount,
+        dueDate: invoices.dueDate,
+        status: invoices.status,
+        paidAmount: invoices.paidAmount,
+        paymentMethod: invoices.paymentMethod,
+        paymentIntentId: invoices.paymentIntentId,
+        notes: invoices.notes,
+        createdAt: invoices.createdAt,
+        reservationId: invoices.reservationId,
+        reservationName: reservations.name,
+        reservationEmail: reservations.email,
+      })
+      .from(invoices)
+      .leftJoin(reservations, eq(invoices.reservationId, reservations.id))
+      .orderBy(desc(invoices.createdAt));
 
-    return new Response(JSON.stringify(invoices), {
+    return new Response(JSON.stringify(rows), {
       status: 200,
       headers: { 'Content-Type': 'application/json' }
     });
@@ -43,7 +57,8 @@ export const GET: APIRoute = async ({ request }) => {
 };
 
 export const POST: APIRoute = async ({ request }) => {
-  if (!isAuthenticated(request)) {
+  const session = await requireSession(request.headers, { role: 'admin' });
+  if (!session) {
     return new Response(JSON.stringify({ error: 'Non autorisé' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' }
@@ -52,15 +67,15 @@ export const POST: APIRoute = async ({ request }) => {
 
   try {
     const data = await request.json();
-    const { 
-      reservation_id, 
-      customer_name, 
-      customer_email, 
-      service_name, 
-      amount, 
+    const {
+      reservation_id,
+      customer_name,
+      customer_email,
+      service_name,
+      amount,
       due_date,
-      notes 
-    } = data;
+      notes,
+    } = data as Record<string, any>;
 
     if (!customer_name || !customer_email || !service_name || !amount) {
       return new Response(JSON.stringify({ error: 'Informations client et service requises' }), {
@@ -69,34 +84,23 @@ export const POST: APIRoute = async ({ request }) => {
       });
     }
 
-    // Generate invoice number
     const now = new Date();
     const invoiceNumber = `INV-${now.getFullYear()}${(now.getMonth() + 1).toString().padStart(2, '0')}${now.getDate().toString().padStart(2, '0')}-${Date.now().toString().slice(-6)}`;
 
-    const db = DatabaseUtil.getDatabase('reservations.sqlite');
-    
-    const stmt = db.prepare(`
-      INSERT INTO invoices (
-        reservation_id, invoice_number, customer_name, customer_email, 
-        service_name, amount, due_date, notes
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-    
-    const result = stmt.run(
-      reservation_id || null,
+  const db = (await getDrizzle())!;
+    const inserted = await db.insert(invoices).values({
+      reservationId: reservation_id ?? null,
       invoiceNumber,
-      customer_name,
-      customer_email,
-      service_name,
+      customerName: customer_name,
+      customerEmail: customer_email,
+      serviceName: service_name,
       amount,
-      due_date || null,
-      notes || null
-    );
-    
-    const newInvoice = db.prepare('SELECT * FROM invoices WHERE id = ?').get(result.lastInsertRowid);
-    
+      dueDate: due_date ?? null,
+      notes: notes ?? null,
+    }).returning();
 
-    return new Response(JSON.stringify(newInvoice), {
+    const row = inserted[0];
+    return new Response(JSON.stringify(row), {
       status: 201,
       headers: { 'Content-Type': 'application/json' }
     });
@@ -110,7 +114,8 @@ export const POST: APIRoute = async ({ request }) => {
 };
 
 export const PUT: APIRoute = async ({ request }) => {
-  if (!isAuthenticated(request)) {
+  const session = await requireSession(request.headers, { role: 'admin' });
+  if (!session) {
     return new Response(JSON.stringify({ error: 'Non autorisé' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' }
@@ -119,7 +124,7 @@ export const PUT: APIRoute = async ({ request }) => {
 
   try {
     const data = await request.json();
-    const { id, status, paid_amount, payment_method, payment_intent_id, notes } = data;
+    const { id, status, paid_amount, payment_method, payment_intent_id, notes } = data as Record<string, any>;
 
     if (!id) {
       return new Response(JSON.stringify({ error: 'ID de facture requis' }), {
@@ -128,52 +133,35 @@ export const PUT: APIRoute = async ({ request }) => {
       });
     }
 
-    const db = DatabaseUtil.getDatabase('reservations.sqlite');
-    
-    // Get current invoice data
-    const currentInvoice = db.prepare('SELECT * FROM invoices WHERE id = ?').get(id);
-    if (!currentInvoice) {
-      
+  const db = (await getDrizzle())!;
+    const existing = await db.select().from(invoices).where(eq(invoices.id, id));
+    if (existing.length === 0) {
       return new Response(JSON.stringify({ error: 'Facture non trouvée' }), {
         status: 404,
         headers: { 'Content-Type': 'application/json' }
       });
     }
+    const current = existing[0];
 
-    // Update status based on payment amount
-    let finalStatus = status;
+    let finalStatus = status ?? current.status;
     if (paid_amount !== undefined) {
-      const totalAmount = parseFloat(currentInvoice.amount);
-      const paidAmount = parseFloat(paid_amount);
-      
-      if (paidAmount >= totalAmount) {
-        finalStatus = 'paid';
-      } else if (paidAmount > 0) {
-        finalStatus = 'partially_paid';
-      } else {
-        finalStatus = 'pending';
-      }
+      const totalAmount = Number(current.amount);
+      const paidAmount = Number(paid_amount);
+      if (paidAmount >= totalAmount) finalStatus = 'paid';
+      else if (paidAmount > 0) finalStatus = 'partially_paid';
+      else finalStatus = 'pending';
     }
 
-    const stmt = db.prepare(`
-      UPDATE invoices 
-      SET status = ?, paid_amount = ?, payment_method = ?, payment_intent_id = ?, notes = ?, updated_at = CURRENT_TIMESTAMP
-      WHERE id = ?
-    `);
-    
-    stmt.run(
-      finalStatus || currentInvoice.status,
-      paid_amount !== undefined ? paid_amount : currentInvoice.paid_amount,
-      payment_method || currentInvoice.payment_method,
-      payment_intent_id || currentInvoice.payment_intent_id,
-      notes !== undefined ? notes : currentInvoice.notes,
-      id
-    );
-    
-    const updatedInvoice = db.prepare('SELECT * FROM invoices WHERE id = ?').get(id);
-    
+    const updated = await db.update(invoices).set({
+      status: finalStatus,
+      paidAmount: paid_amount !== undefined ? paid_amount : current.paidAmount,
+      paymentMethod: payment_method ?? current.paymentMethod,
+      paymentIntentId: payment_intent_id ?? current.paymentIntentId,
+      notes: notes !== undefined ? notes : current.notes,
+      updatedAt: new Date().toISOString(),
+    }).where(eq(invoices.id, id)).returning();
 
-    return new Response(JSON.stringify(updatedInvoice), {
+    return new Response(JSON.stringify(updated[0]), {
       status: 200,
       headers: { 'Content-Type': 'application/json' }
     });
@@ -187,7 +175,8 @@ export const PUT: APIRoute = async ({ request }) => {
 };
 
 export const DELETE: APIRoute = async ({ request }) => {
-  if (!isAuthenticated(request)) {
+  const session = await requireSession(request.headers, { role: 'admin' });
+  if (!session) {
     return new Response(JSON.stringify({ error: 'Non autorisé' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' }
@@ -196,27 +185,22 @@ export const DELETE: APIRoute = async ({ request }) => {
 
   try {
     const { searchParams } = new URL(request.url);
-    const id = searchParams.get('id');
-    
-    if (!id) {
+    const idStr = searchParams.get('id');
+    if (!idStr) {
       return new Response(JSON.stringify({ error: 'ID requis' }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' }
       });
     }
-
-    const db = DatabaseUtil.getDatabase('reservations.sqlite');
-    const stmt = db.prepare('DELETE FROM invoices WHERE id = ?');
-    const result = stmt.run(id);
-    
-    
-    if (result.changes === 0) {
+    const id = Number(idStr);
+  const db = (await getDrizzle())!;
+    const deleted = await db.delete(invoices).where(eq(invoices.id, id)).returning({ id: invoices.id });
+    if (deleted.length === 0) {
       return new Response(JSON.stringify({ error: 'Facture non trouvée' }), {
         status: 404,
         headers: { 'Content-Type': 'application/json' }
       });
     }
-
     return new Response(JSON.stringify({ success: true, message: 'Facture supprimée' }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' }

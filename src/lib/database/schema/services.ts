@@ -1,7 +1,7 @@
-import { pgTable, varchar, integer } from 'drizzle-orm/pg-core';
+import { pgTable, varchar, integer, serial } from 'drizzle-orm/pg-core';
 
 export const services = pgTable('services', {
-  id: integer('id').primaryKey().notNull(),
+  id: serial('id').primaryKey(),
   slug: varchar('slug', { length: 64 }).unique(),
   title: varchar('title', { length: 128 }),
   description: varchar('description', { length: 512 }),

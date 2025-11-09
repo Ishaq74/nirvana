@@ -1,16 +1,17 @@
 import type { APIRoute } from 'astro';
-import { DatabaseUtil } from '../../../lib/database';
+import { asc, eq } from 'drizzle-orm';
+import { getDrizzle } from '@lib/drizzle';
+import { testimonials } from '@lib/database/schema/testimonials';
+import { requireSession } from '@lib/auth';
 
 export const prerender = false;
 
 // Authentication check helper
-function isAuthenticated(request: Request): boolean {
-  const cookie = request.headers.get('cookie');
-  return cookie?.includes('admin-session=authenticated') ?? false;
-}
+// DRY helper imported
 
 export const GET: APIRoute = async ({ request }) => {
-  if (!isAuthenticated(request)) {
+  const session = await requireSession(request.headers);
+  if (!session) {
     return new Response(JSON.stringify({ error: 'Non autorisé' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' }
@@ -18,16 +19,12 @@ export const GET: APIRoute = async ({ request }) => {
   }
 
   try {
-    return await DatabaseUtil.withDatabase('testimonials', async (db) => {
-      const testimonials = await db.prepare('SELECT * FROM testimonials ORDER BY sort_order').all();
-      return new Response(JSON.stringify(testimonials), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    });
+    const db = (await getDrizzle())!;
+    const rows = await db.select().from(testimonials).orderBy(asc(testimonials.sort_order));
+    return new Response(JSON.stringify(rows), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (error) {
     console.error("Database error:", error);
-    return new Response(JSON.stringify({ error: 'Erreur serveur', details: process.env.NODE_ENV === 'development' ? error.message : undefined }), {
+    return new Response(JSON.stringify({ error: 'Erreur serveur', details: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
     });
@@ -35,7 +32,8 @@ export const GET: APIRoute = async ({ request }) => {
 };
 
 export const POST: APIRoute = async ({ request }) => {
-  if (!isAuthenticated(request)) {
+  const session = await requireSession(request.headers, { role: 'editor' });
+  if (!session) {
     return new Response(JSON.stringify({ error: 'Non autorisé' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' }
@@ -44,33 +42,21 @@ export const POST: APIRoute = async ({ request }) => {
 
   try {
     const data = await request.json();
-    return await DatabaseUtil.withDatabase('testimonials');
-    
-    const stmt = db.prepare(`
-      INSERT INTO testimonials (slug, name, role, image_path, rating, text, service, sort_order)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-    
-    const result = await stmt.run(
-      data.slug,
-      data.name,
-      data.role,
-      data.image_path,
-      data.rating,
-      data.text,
-      data.service,
-      data.sort_order
-    );
-    
-    
-
-    return new Response(JSON.stringify({ id: result.lastInsertRowid, ...data }), {
-      status: 201,
-      headers: { 'Content-Type': 'application/json' }
-    });
+    const db = (await getDrizzle())!;
+    const inserted = await db.insert(testimonials).values({
+      slug: data.slug,
+      name: data.name,
+      role: data.role,
+      image_path: data.image_path,
+      rating: data.rating,
+      text: data.text,
+      service: data.service,
+      sort_order: data.sort_order,
+    }).returning();
+    return new Response(JSON.stringify(inserted[0]), { status: 201, headers: { 'Content-Type': 'application/json' } });
   } catch (error) {
     console.error("Database error:", error);
-    return new Response(JSON.stringify({ error: 'Erreur lors de la création', details: process.env.NODE_ENV === 'development' ? error.message : undefined }), {
+    return new Response(JSON.stringify({ error: 'Erreur lors de la création', details: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
     });
@@ -78,7 +64,8 @@ export const POST: APIRoute = async ({ request }) => {
 };
 
 export const PUT: APIRoute = async ({ request }) => {
-  if (!isAuthenticated(request)) {
+  const session = await requireSession(request.headers, { role: 'editor' });
+  if (!session) {
     return new Response(JSON.stringify({ error: 'Non autorisé' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' }
@@ -87,35 +74,21 @@ export const PUT: APIRoute = async ({ request }) => {
 
   try {
     const data = await request.json();
-    return await DatabaseUtil.withDatabase('testimonials');
-    
-    const stmt = db.prepare(`
-      UPDATE testimonials 
-      SET slug = ?, name = ?, role = ?, image_path = ?, rating = ?, text = ?, service = ?, sort_order = ?
-      WHERE id = ?
-    `);
-    
-    await stmt.run(
-      data.slug,
-      data.name,
-      data.role,
-      data.image_path,
-      data.rating,
-      data.text,
-      data.service,
-      data.sort_order,
-      data.id
-    );
-    
-    
-
-    return new Response(JSON.stringify(data), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' }
-    });
+    const db = (await getDrizzle())!;
+    const updated = await db.update(testimonials).set({
+      slug: data.slug,
+      name: data.name,
+      role: data.role,
+      image_path: data.image_path,
+      rating: data.rating,
+      text: data.text,
+      service: data.service,
+      sort_order: data.sort_order,
+    }).where(eq(testimonials.id, data.id)).returning();
+    return new Response(JSON.stringify(updated[0]), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (error) {
     console.error("Database error:", error);
-    return new Response(JSON.stringify({ error: 'Erreur lors de la mise à jour', details: process.env.NODE_ENV === 'development' ? error.message : undefined }), {
+    return new Response(JSON.stringify({ error: 'Erreur lors de la mise à jour', details: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
     });
@@ -123,7 +96,8 @@ export const PUT: APIRoute = async ({ request }) => {
 };
 
 export const DELETE: APIRoute = async ({ request }) => {
-  if (!isAuthenticated(request)) {
+  const session = await requireSession(request.headers, { role: 'editor' });
+  if (!session) {
     return new Response(JSON.stringify({ error: 'Non autorisé' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' }
@@ -141,18 +115,18 @@ export const DELETE: APIRoute = async ({ request }) => {
       });
     }
 
-    return await DatabaseUtil.withDatabase('testimonials');
-    const stmt = db.prepare('DELETE FROM testimonials WHERE id = ?');
-    await stmt.run(id);
-    
-
-    return new Response(JSON.stringify({ success: true }), {
+    const db = (await getDrizzle())!;
+    const deleted = await db.delete(testimonials).where(eq(testimonials.id, Number(id))).returning({ id: testimonials.id });
+    if (deleted.length === 0) {
+      return new Response(JSON.stringify({ error: 'Témoignage non trouvé' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response(JSON.stringify({ success: true, id: deleted[0].id }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' }
     });
   } catch (error) {
     console.error("Database error:", error);
-    return new Response(JSON.stringify({ error: 'Erreur lors de la suppression', details: process.env.NODE_ENV === 'development' ? error.message : undefined }), {
+    return new Response(JSON.stringify({ error: 'Erreur lors de la suppression', details: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
     });

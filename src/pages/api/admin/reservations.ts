@@ -1,16 +1,16 @@
 import type { APIRoute } from 'astro';
-import { DatabaseUtil } from '../../../lib/database';
+import { desc, eq } from 'drizzle-orm';
+import { getDrizzle } from '@lib/drizzle';
+import { reservations as reservationsTable } from '@lib/database/schema/reservations';
+import { requireSession } from '@lib/auth';
 
 export const prerender = false;
 
-// Authentication check helper
-function isAuthenticated(request: Request): boolean {
-  const cookie = request.headers.get('cookie');
-  return cookie?.includes('admin-session=authenticated') ?? false;
-}
+// Centralized auth helper is used
 
 export const GET: APIRoute = async ({ request }) => {
-  if (!isAuthenticated(request)) {
+  const session = await requireSession(request.headers);
+  if (!session) {
     return new Response(JSON.stringify({ error: 'Non autorisé' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' }
@@ -18,13 +18,9 @@ export const GET: APIRoute = async ({ request }) => {
   }
 
   try {
-    return await DatabaseUtil.withDatabase('reservations', async (db) => {
-      const reservations = await db.prepare('SELECT * FROM reservations ORDER BY created_at DESC').all();
-      return new Response(JSON.stringify(reservations), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    });
+    const db = (await getDrizzle())!;
+    const rows = await db.select().from(reservationsTable).orderBy(desc(reservationsTable.created_at));
+    return new Response(JSON.stringify(rows), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (error) {
     return new Response(JSON.stringify({ error: 'Erreur serveur' }), {
       status: 500,
@@ -35,31 +31,29 @@ export const GET: APIRoute = async ({ request }) => {
 
 export const POST: APIRoute = async ({ request }) => {
   try {
-    const data = await request.json();
-    
-    return await DatabaseUtil.withDatabase('reservations', async (db) => {
-      const stmt = db.prepare(`
-        INSERT INTO reservations (name, email, phone, service_type, service_name, preferred_date, preferred_time, message, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-      
-      const result = await stmt.run(
-        data.name,
-        data.email,
-        data.phone,
-        data.service_type,
-        data.service_name,
-        data.preferred_date,
-        data.preferred_time,
-        data.message,
-        data.status || 'pending'
-      );
-
-      return new Response(JSON.stringify({ id: result.lastInsertRowid, ...data }), {
-        status: 201,
+    const session = await requireSession(request.headers, { role: 'admin' });
+    if (!session) {
+      return new Response(JSON.stringify({ error: 'Non autorisé' }), {
+        status: 401,
         headers: { 'Content-Type': 'application/json' }
       });
-    });
+    }
+    const data = await request.json();
+    const db = (await getDrizzle())!;
+    const inserted = await db.insert(reservationsTable).values({
+      id: data.id ?? undefined,
+      name: data.name,
+      email: data.email,
+      phone: data.phone,
+      service_type: data.service_type,
+      service_name: data.service_name,
+      preferred_date: data.preferred_date,
+      preferred_time: data.preferred_time,
+      message: data.message,
+      status: data.status || 'pending',
+    }).returning();
+
+    return new Response(JSON.stringify(inserted[0]), { status: 201, headers: { 'Content-Type': 'application/json' } });
   } catch (error) {
     return new Response(JSON.stringify({ error: 'Erreur lors de la création' }), {
       status: 500,
@@ -69,7 +63,8 @@ export const POST: APIRoute = async ({ request }) => {
 };
 
 export const PUT: APIRoute = async ({ request }) => {
-  if (!isAuthenticated(request)) {
+  const session = await requireSession(request.headers, { role: 'admin' });
+  if (!session) {
     return new Response(JSON.stringify({ error: 'Non autorisé' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' }
@@ -78,32 +73,21 @@ export const PUT: APIRoute = async ({ request }) => {
 
   try {
     const data = await request.json();
-    
-    return await DatabaseUtil.withDatabase('reservations', async (db) => {
-      const stmt = db.prepare(`
-        UPDATE reservations 
-        SET name = ?, email = ?, phone = ?, service_type = ?, service_name = ?, preferred_date = ?, preferred_time = ?, message = ?, status = ?, updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-      `);
-      
-      await stmt.run(
-        data.name,
-        data.email,
-        data.phone,
-        data.service_type,
-        data.service_name,
-        data.preferred_date,
-        data.preferred_time,
-        data.message,
-        data.status,
-        data.id
-      );
+    const db = (await getDrizzle())!;
+    const updated = await db.update(reservationsTable).set({
+      name: data.name,
+      email: data.email,
+      phone: data.phone,
+      service_type: data.service_type,
+      service_name: data.service_name,
+      preferred_date: data.preferred_date,
+      preferred_time: data.preferred_time,
+      message: data.message,
+      status: data.status,
+      updated_at: new Date().toISOString(),
+    }).where(eq(reservationsTable.id, data.id)).returning();
 
-      return new Response(JSON.stringify(data), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    });
+    return new Response(JSON.stringify(updated[0]), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (error) {
     return new Response(JSON.stringify({ error: 'Erreur lors de la mise à jour' }), {
       status: 500,
@@ -113,7 +97,8 @@ export const PUT: APIRoute = async ({ request }) => {
 };
 
 export const DELETE: APIRoute = async ({ request }) => {
-  if (!isAuthenticated(request)) {
+  const session = await requireSession(request.headers, { role: 'admin' });
+  if (!session) {
     return new Response(JSON.stringify({ error: 'Non autorisé' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' }
@@ -130,16 +115,9 @@ export const DELETE: APIRoute = async ({ request }) => {
         headers: { 'Content-Type': 'application/json' }
       });
     }
-
-    return await DatabaseUtil.withDatabase('reservations', async (db) => {
-      const stmt = db.prepare('DELETE FROM reservations WHERE id = ?');
-      await stmt.run(id);
-
-      return new Response(JSON.stringify({ success: true }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    });
+    const db = (await getDrizzle())!;
+    await db.delete(reservationsTable).where(eq(reservationsTable.id, Number(id)));
+    return new Response(JSON.stringify({ success: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (error) {
     return new Response(JSON.stringify({ error: 'Erreur lors de la suppression' }), {
       status: 500,

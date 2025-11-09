@@ -26,7 +26,7 @@ export default function ThemeToggle() {
         try { localStorage.setItem("theme", next); } catch (e) {}
         setTheme(next);
       }}
-      className="fixed top-4 right-20 z-[9999] p-2 rounded-lg border border-border bg-background/90 backdrop-blur-sm text-foreground hover:bg-muted transition-colors duration-200"
+      className="fixed top-4 right-20 z-9999 p-2 rounded-lg border border-border bg-background/90 backdrop-blur-sm text-foreground hover:bg-muted transition-colors duration-200"
     >
       {theme === "dark" ? "☾" : "☀️"}
     </button>

@@ -1,7 +1,7 @@
-import { pgTable, varchar, integer, timestamp } from 'drizzle-orm/pg-core';
+import { pgTable, varchar, integer, timestamp, serial } from 'drizzle-orm/pg-core';
 
 export const faqs = pgTable('faqs', {
-  id: integer('id').primaryKey().notNull(),
+  id: serial('id').primaryKey(),
   question: varchar('question', { length: 256 }).notNull(),
   answer: varchar('answer', { length: 512 }).notNull(),
   category: varchar('category', { length: 64 }).default('general'),

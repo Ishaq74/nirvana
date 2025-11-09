@@ -10,9 +10,10 @@ Neill Beauty est un site web professionnel complet pour une experte en maquillag
 
 ---
 
-## ✅ **CE QUI EST BON** 
+## ✅ **CE QUI EST BON**
 
 ### 🏗️ Architecture & Technologies
+
 - ✅ **Stack moderne** : Astro 5 + React 18 + TypeScript + Tailwind CSS 4
 - ✅ **Performance optimale** : Build réussi sans erreurs, optimisations Astro
 - ✅ **Design responsive** : Adaptatif sur tous les écrans
@@ -20,18 +21,21 @@ Neill Beauty est un site web professionnel complet pour une experte en maquillag
 - ✅ **SEO optimisé** : Structure HTML sémantique, métadonnées
 
 ### 💾 Gestion de Données
-- ✅ **Base de données complète** : 9 tables SQLite bien structurées
+
+- ✅ **Base de données PostgreSQL** : Schéma Drizzle (tables services, formations, reservations, invoices, parameters, time_slots, etc.) versionné par migrations
 - ✅ **Collections Astro** : Intégration parfaite avec le système de contenu
 - ✅ **Données cohérentes** : Services, formations, témoignages, galerie organisés
-- ✅ **Configuration flexible** : Paramètres site externalisés
+- ✅ **Configuration flexible** : Paramètres site externalisés (table `parameters`)
 
-### 🎨 Interface Utilisateur  
+### 🎨 Interface Utilisateur
+
 - ✅ **Design system complet** : Composants UI réutilisables (shadcn/ui)
 - ✅ **Animations fluides** : AnimatedSection avec différents effets
 - ✅ **Mode sombre/clair** : Basculement automatique avec next-themes
 - ✅ **Navigation intuitive** : UX bien pensée pour tous les utilisateurs
 
 ### 📈 Fonctionnalités Métier
+
 - ✅ **4 services principaux** : Maquillage, Formations, Consultations VIP, Relooking
 - ✅ **Système de réservation** : Formulaires complets avec validation
 - ✅ **Galerie dynamique** : Catégorisation et mise en valeur des réalisations
@@ -39,6 +43,7 @@ Neill Beauty est un site web professionnel complet pour une experte en maquillag
 - ✅ **FAQ interactive** : Interface accordion pour les questions fréquentes
 
 ### 👨‍💼 Administration
+
 - ✅ **Dashboard complet** : Interface d'administration fonctionnelle
 - ✅ **Authentification** : Système de login sécurisé
 - ✅ **CRUD complet** : Création, lecture, mise à jour, suppression des données
@@ -49,6 +54,7 @@ Neill Beauty est un site web professionnel complet pour une experte en maquillag
 ## ⚠️ **CE QUI N'EST PAS BON**
 
 ### 🔧 Aspects Techniques
+
 - ✅ **Vulnérabilités npm** : Vulnérabilités haute sévérité corrigées ✅
 - ✅ **Imports nettoyés** : Avertissements Vite résolus ✅
 - ⚠️ **Gestion d'erreurs** : Pas de stratégie globale de gestion des erreurs
@@ -56,12 +62,14 @@ Neill Beauty est un site web professionnel complet pour une experte en maquillag
 - ⚠️ **Monitoring** : Pas de système de surveillance des performances
 
 ### 🔐 Sécurité & Production
+
 - ✅ **Configuration prod** : Variables d'environnement documentées (.env.example) ✅
 - ✅ **Backup BDD** : Script de sauvegarde automatique créé ✅
 - ⚠️ **Rate limiting** : Pas de protection contre le spam des formulaires
 - ✅ **HTTPS enforcé** : Configuration Vercel avec headers sécurisés ✅
 
 ### 📱 Expérience Utilisateur
+
 - ⚠️ **Loading states** : Indicateurs de chargement manquants
 - ⚠️ **Messages d'erreur** : Gestion des cas d'erreur utilisateur limitée
 - ⚠️ **Offline support** : Pas de fonctionnement hors ligne
@@ -71,21 +79,25 @@ Neill Beauty est un site web professionnel complet pour une experte en maquillag
 ## 🚧 **PAS ENCORE FAIT**
 
 ### 🔍 Analytics & Suivi
+
 - 📊 **Google Analytics** : Intégration pour le suivi des visiteurs
 - 📈 **Conversion tracking** : Suivi des réservations et demandes de contact
 - 🎯 **Heat mapping** : Analyse comportementale des utilisateurs
 
-### 📧 Communication  
+### 📧 Communication
+
 - ✉️ **Email marketing** : Système d'envoi automatique de newsletters
 - 📱 **SMS notifications** : Rappels de rendez-vous automatiques
 - 🔔 **Push notifications** : Notifications navigateur pour les clients
 
 ### 🛒 E-commerce (Phase future)
+
 - 💳 **Paiement en ligne** : Intégration Stripe/PayPal
 - 🛍️ **Boutique produits** : Vente d'accessoires maquillage
 - 📦 **Gestion commandes** : Système de suivi des achats
 
 ### 🤖 Automatisation
+
 - 🤖 **Chatbot** : Assistant virtuel pour les questions basiques
 - 📅 **Synchronisation calendrier** : Google Calendar, Outlook
 - 📊 **Rapports automatiques** : Statistiques mensuelles
@@ -95,6 +107,7 @@ Neill Beauty est un site web professionnel complet pour une experte en maquillag
 ## ✅ **PRÊT POUR UTILISATION**
 
 ### 🌟 **Fonctionnalités Production Ready**
+
 - 🏠 **Site vitrine complet** : Toutes les pages essentielles fonctionnelles
 - 📱 **Responsive design** : Parfaitement adapté mobile/tablette/desktop  
 - 🎨 **Galerie professionnelle** : Présentation des réalisations
@@ -103,11 +116,13 @@ Neill Beauty est un site web professionnel complet pour une experte en maquillag
 - 📝 **Formulaires contact** : Canaux de communication multiples
 
 ### 📊 **Système de Réservation**
-- 📅 **Prise de RDV** : Formulaire complet avec validation
-- ✉️ **Notifications email** : Confirmation automatique (si configuré)
-- 👨‍💼 **Interface admin** : Gestion des demandes depuis le dashboard
 
-### 🎓 **Module Formations**  
+- 📅 **Prise de RDV** : Formulaire complet avec validation (stockage Postgres)
+- ✉️ **Notifications email** : Confirmation automatique (si configuré)
+- 👨‍💼 **Interface admin** : Gestion des demandes depuis le dashboard (invoices, paramètres, time slots)
+
+### 🎓 **Module Formations**
+
 - 📚 **Catalogue complet** : Présentation des formations disponibles
 - 💰 **Tarification claire** : Prix et durées affichés
 - 📋 **Détails complets** : Niveau, participants max, contenu détaillé
@@ -117,20 +132,23 @@ Neill Beauty est un site web professionnel complet pour une experte en maquillag
 ## 🏁 **FINI ET OPÉRATIONNEL**
 
 ### 🎨 **Design & UX**
+
 - ✅ **Charte graphique** : Identité visuelle cohérente et professionnelle
 - ✅ **Navigation** : Menu principal et footer complets
 - ✅ **Micro-interactions** : Animations et transitions fluides
 - ✅ **Accessibilité** : Conformité WCAG avec Radix UI
 
 ### 💻 **Infrastructure Technique**
+
 - ✅ **Build system** : Configuration Astro + Vite optimisée
 - ✅ **Déploiement** : Prêt pour Vercel avec configuration
 - ✅ **Performance** : Images optimisées, bundle splitting
 - ✅ **SEO technique** : Sitemap, robots.txt, métadonnées
 
 ### 📊 **Gestion de Contenu**
-- ✅ **CMS intégré** : Toutes les données modifiables via admin
-- ✅ **Backup automatique** : SQLite facilement sauvegardable
+
+- ✅ **CMS intégré** : Données modifiables via admin (PostgreSQL + Drizzle)
+- ✅ **Migrations versionnées** : Dossier `drizzle/` pour tracer l’évolution du schéma (remplace backup script SQLite)
 - ✅ **Évolutivité** : Architecture extensible pour nouvelles fonctionnalités
 
 ---
@@ -138,13 +156,15 @@ Neill Beauty est un site web professionnel complet pour une experte en maquillag
 ## 📋 **À FAIRE - PRIORITÉS**
 
 ### 🔥 **Priorité HAUTE (Avant mise en prod)**
+
 1. ✅ **Corriger les vulnérabilités** : `npm audit fix` - FAIT ✅
 2. ✅ **Configuration environnement** : Variables prod/dev - FAIT ✅
-3. ✅ **Backup automatique** : Script de sauvegarde BDD - FAIT ✅
+3. ✅ **Migrations** : Schéma versionné Drizzle (remplace backup SQLite) - FAIT ✅
 4. [ ] **Tests critiques** : Tests des formulaires et réservations
 5. [ ] **Gestion d'erreurs** : Pages 404/500 personnalisées
 
 ### 📈 **Priorité MOYENNE (1-3 mois)**
+
 1. **Analytics** : Google Analytics + Google Tag Manager
 2. **Email automation** : Configuration SMTP pour notifications
 3. **Performance monitoring** : Sentry ou LogRocket
@@ -152,6 +172,7 @@ Neill Beauty est un site web professionnel complet pour une experte en maquillag
 5. **Content security** : CSP headers
 
 ### 🚀 **Priorité BASSE (3-6 mois)**
+
 1. **Tests automatisés** : Jest + Testing Library
 2. **CI/CD pipeline** : GitHub Actions
 3. **E-commerce module** : Phase 2 du projet
@@ -175,13 +196,15 @@ Neill Beauty est un site web professionnel complet pour une experte en maquillag
 
 ## 🎯 **Recommandations Finales**
 
-### Pour la **Mise en Production Immédiate** :
+### Pour la **Mise en Production Immédiate**
+
 1. Corriger les vulnérabilités NPM
 2. Configurer les variables d'environnement  
 3. Tester les formulaires en conditions réelles
 4. Mettre en place un monitoring basique
 
-### Pour l'**Optimisation Continue** :
+### Pour l'**Optimisation Continue**
+
 1. Implémenter les analytics pour mesurer l'impact
 2. Recueillir les retours utilisateurs pour améliorer l'UX
 3. Planifier les évolutions selon les besoins métier

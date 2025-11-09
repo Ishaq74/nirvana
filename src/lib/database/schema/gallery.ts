@@ -1,7 +1,7 @@
-import { pgTable, varchar, integer, timestamp } from 'drizzle-orm/pg-core';
+import { pgTable, varchar, integer, timestamp, serial } from 'drizzle-orm/pg-core';
 
 export const gallery = pgTable('gallery', {
-  id: integer('id').primaryKey().notNull(),
+  id: serial('id').primaryKey(),
   slug: varchar('slug', { length: 64 }).unique().notNull(),
   title: varchar('title', { length: 128 }).notNull(),
   description: varchar('description', { length: 512 }),
@@ -16,7 +16,7 @@ export const gallery = pgTable('gallery', {
 });
 
 export const galleryComments = pgTable('gallery_comments', {
-  id: integer('id').primaryKey().notNull(),
+  id: serial('id').primaryKey(),
   gallery_id: integer('gallery_id').notNull(),
   name: varchar('name', { length: 128 }).notNull(),
   email: varchar('email', { length: 128 }).notNull(),

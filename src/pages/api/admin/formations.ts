@@ -1,16 +1,16 @@
 import type { APIRoute } from 'astro';
-import { DatabaseUtil } from '../../../lib/database';
+import { asc, eq } from 'drizzle-orm';
+import { getDrizzle } from '@lib/drizzle';
+import { formations as formationsTable } from '@lib/database/schema/formations';
+import { requireSession } from '@lib/auth';
 
 export const prerender = false;
 
-// Authentication check helper
-function isAuthenticated(request: Request): boolean {
-  const cookie = request.headers.get('cookie');
-  return cookie?.includes('admin-session=authenticated') ?? false;
-}
+// Centralized auth is used via better-auth session helper
 
 export const GET: APIRoute = async ({ request }) => {
-  if (!isAuthenticated(request)) {
+  const session = await requireSession(request.headers);
+  if (!session) {
     return new Response(JSON.stringify({ error: 'Non autorisé' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' }
@@ -18,16 +18,12 @@ export const GET: APIRoute = async ({ request }) => {
   }
 
   try {
-    return await DatabaseUtil.withDatabase('formations', async (db) => {
-      const formations = await db.prepare('SELECT * FROM formations ORDER BY sort_order').all();
-      return new Response(JSON.stringify(formations), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    });
+    const db = (await getDrizzle())!;
+    const rows = await db.select().from(formationsTable).orderBy(asc(formationsTable.sort_order));
+    return new Response(JSON.stringify(rows), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (error) {
-    console.error("Database error:", error);
-    return new Response(JSON.stringify({ error: 'Erreur serveur', details: process.env.NODE_ENV === 'development' ? error.message : undefined }), {
+    console.error("Error fetching formations:", error);
+    return new Response(JSON.stringify({ error: 'Erreur serveur', details: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
     });
@@ -35,7 +31,8 @@ export const GET: APIRoute = async ({ request }) => {
 };
 
 export const POST: APIRoute = async ({ request }) => {
-  if (!isAuthenticated(request)) {
+  const session = await requireSession(request.headers, { role: 'admin' });
+  if (!session) {
     return new Response(JSON.stringify({ error: 'Non autorisé' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' }
@@ -44,35 +41,26 @@ export const POST: APIRoute = async ({ request }) => {
 
   try {
     const data = await request.json();
-    return await DatabaseUtil.withDatabase('formations', async (db) => {
-      const stmt = db.prepare(`
-        INSERT INTO formations (slug, title, subtitle, description, level, duration, participants, price, features, image_path, badge, sort_order)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-      
-      const result = await stmt.run(
-        data.slug,
-        data.title,
-        data.subtitle,
-        data.description,
-        data.level,
-        data.duration,
-        data.participants,
-        data.price,
-        JSON.stringify(data.features),
-        data.image_path,
-        data.badge,
-        data.sort_order
-      );
-      
-      return new Response(JSON.stringify({ id: result.lastInsertRowid, ...data }), {
-        status: 201,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    });
+    const db = (await getDrizzle())!;
+    const inserted = await db.insert(formationsTable).values({
+      id: data.id ?? undefined,
+      slug: data.slug,
+      title: data.title,
+      subtitle: data.subtitle,
+      description: data.description,
+      level: data.level,
+      duration: data.duration,
+      participants: data.participants,
+      price: data.price,
+      features: Array.isArray(data.features) ? JSON.stringify(data.features) : (data.features ?? '[]'),
+      image_path: data.image_path,
+      badge: data.badge,
+      sort_order: data.sort_order,
+    }).returning();
+    return new Response(JSON.stringify(inserted[0]), { status: 201, headers: { 'Content-Type': 'application/json' } });
   } catch (error) {
-    console.error("Database error:", error);
-    return new Response(JSON.stringify({ error: 'Erreur lors de la création', details: process.env.NODE_ENV === 'development' ? error.message : undefined }), {
+    console.error("Error creating formation:", error);
+    return new Response(JSON.stringify({ error: 'Erreur lors de la création', details: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
     });
@@ -80,7 +68,8 @@ export const POST: APIRoute = async ({ request }) => {
 };
 
 export const PUT: APIRoute = async ({ request }) => {
-  if (!isAuthenticated(request)) {
+  const session = await requireSession(request.headers, { role: 'admin' });
+  if (!session) {
     return new Response(JSON.stringify({ error: 'Non autorisé' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' }
@@ -89,37 +78,26 @@ export const PUT: APIRoute = async ({ request }) => {
 
   try {
     const data = await request.json();
-    return await DatabaseUtil.withDatabase('formations', async (db) => {
-      const stmt = db.prepare(`
-        UPDATE formations 
-        SET slug = ?, title = ?, subtitle = ?, description = ?, level = ?, duration = ?, participants = ?, price = ?, features = ?, image_path = ?, badge = ?, sort_order = ?, updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-      `);
-      
-      await stmt.run(
-        data.slug,
-        data.title,
-        data.subtitle,
-        data.description,
-        data.level,
-        data.duration,
-        data.participants,
-        data.price,
-        JSON.stringify(data.features),
-        data.image_path,
-        data.badge,
-        data.sort_order,
-        data.id
-      );
-      
-      return new Response(JSON.stringify(data), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    });
+    const db = (await getDrizzle())!;
+    const updated = await db.update(formationsTable).set({
+      slug: data.slug,
+      title: data.title,
+      subtitle: data.subtitle,
+      description: data.description,
+      level: data.level,
+      duration: data.duration,
+      participants: data.participants,
+      price: data.price,
+      features: Array.isArray(data.features) ? JSON.stringify(data.features) : (data.features ?? '[]'),
+      image_path: data.image_path,
+      badge: data.badge,
+      sort_order: data.sort_order,
+      updated_at: new Date().toISOString(),
+    }).where(eq(formationsTable.id, data.id)).returning();
+    return new Response(JSON.stringify(updated[0]), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (error) {
-    console.error("Database error:", error);
-    return new Response(JSON.stringify({ error: 'Erreur lors de la mise à jour', details: process.env.NODE_ENV === 'development' ? error.message : undefined }), {
+    console.error("Error updating formation:", error);
+    return new Response(JSON.stringify({ error: 'Erreur lors de la mise à jour', details: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
     });
@@ -127,7 +105,8 @@ export const PUT: APIRoute = async ({ request }) => {
 };
 
 export const DELETE: APIRoute = async ({ request }) => {
-  if (!isAuthenticated(request)) {
+  const session = await requireSession(request.headers, { role: 'admin' });
+  if (!session) {
     return new Response(JSON.stringify({ error: 'Non autorisé' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' }
@@ -144,19 +123,15 @@ export const DELETE: APIRoute = async ({ request }) => {
         headers: { 'Content-Type': 'application/json' }
       });
     }
-
-    return await DatabaseUtil.withDatabase('formations', async (db) => {
-      const stmt = db.prepare('DELETE FROM formations WHERE id = ?');
-      await stmt.run(id);
-      
-      return new Response(JSON.stringify({ success: true }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    });
+    const db = (await getDrizzle())!;
+    const deleted = await db.delete(formationsTable).where(eq(formationsTable.id, Number(id))).returning({ id: formationsTable.id });
+    if (deleted.length === 0) {
+      return new Response(JSON.stringify({ error: 'Formation non trouvée' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response(JSON.stringify({ success: true, id: deleted[0].id }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (error) {
-    console.error("Database error:", error);
-    return new Response(JSON.stringify({ error: 'Erreur lors de la suppression', details: process.env.NODE_ENV === 'development' ? error.message : undefined }), {
+    console.error("Error deleting formation:", error);
+    return new Response(JSON.stringify({ error: 'Erreur lors de la suppression', details: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
     });

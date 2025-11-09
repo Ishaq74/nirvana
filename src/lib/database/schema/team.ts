@@ -1,7 +1,7 @@
-import { pgTable, varchar, integer } from 'drizzle-orm/pg-core';
+import { pgTable, varchar, integer, serial } from 'drizzle-orm/pg-core';
 
 export const teamMembers = pgTable('team_members', {
-  id: integer('id').primaryKey().notNull(),
+  id: serial('id').primaryKey(),
   slug: varchar('slug', { length: 64 }).unique(),
   name: varchar('name', { length: 128 }),
   role: varchar('role', { length: 128 }),

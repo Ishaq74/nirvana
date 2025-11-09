@@ -1,48 +1,35 @@
 import type { APIRoute } from 'astro';
-import { DatabaseUtil } from '../../../lib/database';
+import { and, asc, desc, eq } from 'drizzle-orm';
+import { getDrizzle } from '@lib/drizzle';
+import { gallery as galleryTable } from '@lib/database/schema/gallery';
+import { requireSession } from '@lib/auth';
 
 export const prerender = false;
 
 export const GET: APIRoute = async ({ request, url }) => {
   try {
+    const session = await requireSession(request.headers);
+    if (!session) {
+      return new Response(JSON.stringify({ error: 'Non autorisé' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+    }
     const searchParams = new URLSearchParams(url.search);
     const category = searchParams.get('category');
     const featured = searchParams.get('featured');
-
-    return await DatabaseUtil.withDatabase('gallery', async (db) => {
-      let query = 'SELECT * FROM gallery';
-      let params: any[] = [];
-
-      const conditions = [];
-      if (category && category !== 'all') {
-        conditions.push('category = ?');
-        params.push(category);
-      }
-      if (featured === 'true') {
-        conditions.push('is_featured = 1');
-      }
-
-      if (conditions.length > 0) {
-        query += ' WHERE ' + conditions.join(' AND ');
-      }
-
-      query += ' ORDER BY sort_order ASC, created_at DESC';
-
-      const stmt = db.prepare(query);
-      const items = stmt.all(...params);
-
-      return new Response(JSON.stringify({
-        success: true,
-        data: items.map(item => ({
-          ...item,
-          images: item.images ? JSON.parse(item.images) : [],
-          is_featured: Boolean(item.is_featured)
-        }))
-      }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    });
+    const db = (await getDrizzle())!;
+    const conditions = [] as any[];
+    if (category && category !== 'all') conditions.push(eq(galleryTable.category, category));
+    if (featured === 'true') conditions.push(eq(galleryTable.is_featured, 1));
+    const rows = await db
+      .select()
+      .from(galleryTable)
+      .where(conditions.length ? and(...conditions) : undefined)
+      .orderBy(asc(galleryTable.sort_order), desc(galleryTable.created_at));
+    const data = rows.map((item) => ({
+      ...item,
+      images: item.images ? JSON.parse(item.images as unknown as string) : [],
+      is_featured: Boolean(item.is_featured),
+    }));
+    return new Response(JSON.stringify({ success: true, data }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (error) {
     console.error('Error fetching gallery items:', error);
     return new Response(JSON.stringify({
@@ -57,6 +44,11 @@ export const GET: APIRoute = async ({ request, url }) => {
 
 export const POST: APIRoute = async ({ request }) => {
   try {
+  const session = await requireSession(request.headers, { role: 'editor' });
+    if (!session) {
+      return new Response(JSON.stringify({ error: 'Non autorisé' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+    }
+    const db = (await getDrizzle())!;
     const data = await request.json();
     const {
       slug,
@@ -81,32 +73,22 @@ export const POST: APIRoute = async ({ request }) => {
       });
     }
 
-    const stmt = db.prepare(`
-      INSERT INTO gallery (
-        slug, title, description, category, service_id, images,
-        featured_image, is_featured, sort_order
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-
-    const result = await stmt.run(
-      slug,
-      title,
-      description || '',
-      category,
-      service_id || null,
-      JSON.stringify(images || [featured_image]),
-      featured_image,
-      is_featured ? 1 : 0,
-      sort_order || 0
-    );
-
-    return new Response(JSON.stringify({
-      success: true,
-      data: { id: result.lastInsertRowid, ...data }
-    }), {
-      status: 201,
-      headers: { 'Content-Type': 'application/json' }
-    });
+    const inserted = await db
+      .insert(galleryTable)
+      .values({
+        id: data.id ?? undefined,
+        slug,
+        title,
+        description: description || '',
+        category,
+        service_id: service_id || null,
+        images: JSON.stringify(images || [featured_image]),
+        featured_image,
+        is_featured: is_featured ? 1 : 0,
+        sort_order: sort_order || 0,
+      })
+      .returning();
+    return new Response(JSON.stringify({ success: true, data: inserted[0] }), { status: 201, headers: { 'Content-Type': 'application/json' } });
   } catch (error) {
     console.error('Error creating gallery item:', error);
     return new Response(JSON.stringify({
@@ -123,6 +105,11 @@ export const POST: APIRoute = async ({ request }) => {
 
 export const PUT: APIRoute = async ({ request }) => {
   try {
+  const session = await requireSession(request.headers, { role: 'editor' });
+    if (!session) {
+      return new Response(JSON.stringify({ error: 'Non autorisé' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+    }
+    const db = (await getDrizzle())!;
     const data = await request.json();
     const {
       id,
@@ -147,28 +134,24 @@ export const PUT: APIRoute = async ({ request }) => {
       });
     }
 
-    const stmt = db.prepare(`
-      UPDATE gallery SET
-        slug = ?, title = ?, description = ?, category = ?, service_id = ?,
-        images = ?, featured_image = ?, is_featured = ?, sort_order = ?,
-        updated_at = CURRENT_TIMESTAMP
-      WHERE id = ?
-    `);
+    const updated = await db
+      .update(galleryTable)
+      .set({
+        slug,
+        title,
+        description: description || '',
+        category,
+        service_id: service_id || null,
+        images: JSON.stringify(images || [featured_image]),
+        featured_image,
+        is_featured: is_featured ? 1 : 0,
+        sort_order: sort_order || 0,
+        updated_at: new Date().toISOString(),
+      })
+      .where(eq(galleryTable.id, id))
+      .returning();
 
-    const result = await stmt.run(
-      slug,
-      title,
-      description || '',
-      category,
-      service_id || null,
-      JSON.stringify(images || [featured_image]),
-      featured_image,
-      is_featured ? 1 : 0,
-      sort_order || 0,
-      id
-    );
-
-    if (result.changes === 0) {
+    if (updated.length === 0) {
       return new Response(JSON.stringify({
         success: false,
         error: 'Gallery item not found'
@@ -180,7 +163,7 @@ export const PUT: APIRoute = async ({ request }) => {
 
     return new Response(JSON.stringify({
       success: true,
-      data: { id, ...data }
+      data: updated[0]
     }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' }
@@ -199,6 +182,11 @@ export const PUT: APIRoute = async ({ request }) => {
 
 export const DELETE: APIRoute = async ({ request, url }) => {
   try {
+  const session = await requireSession(request.headers, { role: 'editor' });
+    if (!session) {
+      return new Response(JSON.stringify({ error: 'Non autorisé' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+    }
+    const db = (await getDrizzle())!;
     const searchParams = new URLSearchParams(url.search);
     const id = searchParams.get('id');
 
@@ -212,10 +200,8 @@ export const DELETE: APIRoute = async ({ request, url }) => {
       });
     }
 
-    const stmt = db.prepare('DELETE FROM gallery WHERE id = ?');
-    const result = await stmt.run(id);
-
-    if (result.changes === 0) {
+    const deleted = await db.delete(galleryTable).where(eq(galleryTable.id, Number(id))).returning({ id: galleryTable.id });
+    if (deleted.length === 0) {
       return new Response(JSON.stringify({
         success: false,
         error: 'Gallery item not found'
@@ -227,7 +213,8 @@ export const DELETE: APIRoute = async ({ request, url }) => {
 
     return new Response(JSON.stringify({
       success: true,
-      message: 'Gallery item deleted successfully'
+      message: 'Gallery item deleted successfully',
+      id: deleted[0].id
     }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' }
@@ -243,7 +230,4 @@ export const DELETE: APIRoute = async ({ request, url }) => {
     });
   }
 };
-
-process.on('exit', () => {
-  
-});
+ 

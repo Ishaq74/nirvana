@@ -23,7 +23,7 @@ const iconMap = {
 ---
 
 <BaseLayout title="Nos Services - Neill Beauty" description="Découvrez tous nos services de maquillage professionnel et formations beauté">
-  <div class="min-h-screen bg-gradient-to-br from-background to-muted">
+  <div class="min-h-screen bg-linear-to-br from-background to-muted">
     <Header siteSettings={siteSettings} client:load />
     
     <!-- Hero Section -->
@@ -45,12 +45,12 @@ const iconMap = {
       <div class="container mx-auto px-4">
         <div class="grid lg:grid-cols-2 gap-8">
           {services.map((service) => (
-            <Card class="group overflow-hidden bg-gradient-card border-border/50 hover-glow transform hover:scale-105 transition-all duration-500">
-              <CardContent class="p-0">
+            <Card className="group overflow-hidden bg-gradient-card border-border/50 hover-glow transform hover:scale-105 transition-all duration-500">
+              <CardContent className="p-0">
                 <div class="relative overflow-hidden">
-                  <div class="w-full h-64 bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
+                  <div class="w-full h-64 bg-linear-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
                     <div class="p-6 bg-gradient-luxury rounded-2xl text-white text-4xl transform group-hover:scale-110 transition-transform duration-500">
-                      {iconMap[service.data.iconName] || '🎨'}
+                      {iconMap[service.data.icon_name] || '🎨'}
                     </div>
                   </div>
                   <div class="absolute top-4 right-4">
@@ -58,7 +58,7 @@ const iconMap = {
                       <span class="font-elegant text-lg font-bold text-primary">{service.data.price}</span>
                     </div>
                   </div>
-                  <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+                  <div class="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500">
                     <div class="absolute bottom-0 left-0 right-0 p-6 text-white">
                       <div class="text-sm opacity-90 mb-2">Prix de départ</div>
                       <div class="font-elegant text-2xl font-bold">
@@ -78,15 +78,14 @@ const iconMap = {
                   <div class="space-y-4 mb-8">
                     {service.data.features.slice(0, 4).map((feature: string) => (
                       <div class="flex items-center space-x-4">
-                        <div class="flex-shrink-0 w-6 h-6 bg-gradient-luxury rounded-full flex items-center justify-center">
+                        <div class="shrink-0 w-6 h-6 bg-gradient-luxury rounded-full flex items-center justify-center">
                           <span class="text-white text-sm font-bold">✓</span>
                         </div>
                         <span class="text-muted-foreground">{feature}</span>
                       </div>
                     ))}
                   </div>
-                  
-                  <Button class="w-full bg-gradient-luxury hover-glow transform hover:scale-105 transition-all duration-300" asChild>
+                  <Button className="w-full bg-gradient-luxury hover-glow transform hover:scale-105 transition-all duration-300" asChild>
                     <a href={`/services/${service.id}`}>
                       Découvrir ce service →
                     </a>
@@ -112,7 +111,7 @@ const iconMap = {
             </p>
             
             <div class="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button class="bg-gradient-luxury hover-glow" asChild>
+              <Button className="bg-gradient-luxury hover-glow" asChild>
                 <a href="/#contact">Me contacter</a>
               </Button>
               <Button variant="outline" asChild>

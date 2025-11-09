@@ -11,25 +11,29 @@ Site web professionnel pour Neill Beauty, experte en maquillage et formations be
 ## ✨ Fonctionnalités
 
 ### 🎨 **Services Beauté**
+
 - **Maquillage Professionnel** - Maquillage personnalisé pour événements
-- **Formations Beauté** - Cours privés et ateliers de maquillage 
+- **Formations Beauté** - Cours privés et ateliers de maquillage
 - **Consultations VIP** - Service premium avec analyse personnalisée
 - **Relooking Complet** - Transformation complète
 
 ### 📱 **Interface Utilisateur**
+
 - Design responsive et moderne
 - Animations fluides et interactives
 - Mode sombre/clair avec basculement automatique
 - Navigation intuitive et accessible
 
 ### 📊 **Gestion de Contenu**
-- Base de données SQLite intégrée
+
+- Base de données PostgreSQL (Drizzle ORM) unifiée (dev & prod)
 - Interface d'administration complète
 - Gestion des services, formations, témoignages
 - Galerie photos avec catégories
 - Système de FAQ dynamique
 
 ### 📅 **Réservation & Contact**
+
 - Système de réservation en ligne
 - Formulaires de contact intégrés
 - Newsletter avec abonnement
@@ -39,41 +43,28 @@ Site web professionnel pour Neill Beauty, experte en maquillage et formations be
 
 ```text
 neill-astro/
-├── data/                    # Bases de données SQLite
-│   ├── services.sqlite      # Services offerts
-│   ├── formations.sqlite    # Formations disponibles
-│   ├── gallery.sqlite       # Galerie photos
-│   ├── testimonials.sqlite  # Témoignages clients
-│   ├── team.sqlite         # Équipe
-│   ├── faqs.sqlite         # Questions fréquentes
-│   ├── site_settings.sqlite # Configuration site
-│   └── reservations.sqlite  # Réservations clients
+├── drizzle/                 # Migrations Drizzle (PostgreSQL)
 ├── src/
-│   ├── components/          # Composants React/Astro
-│   │   ├── ui/             # Composants UI (Radix/shadcn)
-│   │   ├── Hero.tsx        # Section héros
-│   │   ├── Services.tsx    # Affichage services
-│   │   ├── Gallery.tsx     # Galerie photos
-│   │   ├── AdminDashboard.tsx # Interface admin
+│   ├── lib/
+│   │   └── database/
+│   │       ├── schema/      # Schéma Drizzle
+│   │       └── data/        # Données historiques/export seed
+│   ├── components/
+│   │   ├── ui/              # Design system (Radix/shadcn)
+│   │   ├── AdminDashboard.tsx
+│   │   ├── Services.tsx
+│   │   ├── Gallery.tsx
 │   │   └── ...
-│   ├── layouts/            # Layouts Astro
-│   ├── pages/              # Pages du site
-│   │   ├── index.astro     # Page d'accueil
-│   │   ├── reservation.astro # Page réservation
-│   │   ├── admin/          # Pages administration
-│   │   ├── services/       # Pages services
-│   │   ├── formations/     # Pages formations
-│   │   └── gallery/        # Pages galerie
-│   ├── styles/             # Styles Tailwind
-│   └── assets/             # Images et médias
-├── scripts/                # Scripts utilitaires
-│   └── backup-database.sh  # Script sauvegarde SQLite
-├── public/                 # Fichiers statiques
-├── .env.example           # Template variables environnement
-├── vercel.json            # Configuration déploiement sécurisé
-├── SECURITY.md            # Guide de sécurité
-├── ROADMAP.md            # Feuille de route développement
-└── SYNTHESIS.md          # Analyse détaillée du projet
+│   ├── layouts/
+│   ├── pages/
+│   ├── styles/
+│   └── assets/
+├── scripts/                 # migrate, seed, compare, sync
+├── .env.example             # Variables d'environnement
+├── vercel.json              # Configuration déploiement
+├── SECURITY.md              # Guide de sécurité
+├── ROADMAP.md               # Feuille de route
+└── SYNTHESIS.md             # Analyse détaillée
 ```
 
 ## 🛠️ Technologies Utilisées
@@ -83,7 +74,7 @@ neill-astro/
 - **[TypeScript](https://www.typescriptlang.org/)** - Typage statique
 - **[Tailwind CSS 4](https://tailwindcss.com/)** - Framework CSS utility-first
 - **[Radix UI](https://www.radix-ui.com/)** - Composants UI accessibles
-- **[Better SQLite3](https://github.com/WiseLibs/better-sqlite3)** - Base de données
+- **PostgreSQL (Drizzle ORM)** - Base de données unifiée (dev & prod)
 - **[Lucide React](https://lucide.dev/)** - Icônes modernes
 - **[React Hook Form](https://react-hook-form.com/)** - Gestion formulaires
 - **[@astrojs/vercel](https://docs.astro.build/en/guides/integrations-guide/vercel/)** - Déploiement Vercel
@@ -103,25 +94,29 @@ Toutes les commandes sont exécutées depuis la racine du projet :
 ## 🚀 Installation & Démarrage
 
 1. **Cloner le projet**
-   ```bash
+
+```bash
    git clone https://github.com/Ishaq74/neill-astro.git
    cd neill-astro
    ```
 
-2. **Installer les dépendances**
-   ```bash
+1. **Installer les dépendances**
+
+```bash
    npm install
    ```
 
-3. **Lancer le serveur de développement**
-   ```bash
-   npm run dev
-   ```
+1. **Lancer le serveur de développement**
 
-4. **Ouvrir dans le navigateur**
-   ```
-   http://localhost:4321
-   ```
+```bash
+   npm run dev
+```
+
+1. **Ouvrir dans le navigateur**
+
+```text
+http://localhost:4321
+```
 
 ## 📊 Administration
 
@@ -137,19 +132,22 @@ Toutes les commandes sont exécutées depuis la racine du projet :
 
 - **Configuration sécurisée** : Headers de sécurité via `vercel.json`
 - **Variables d'environnement** : Template disponible dans `.env.example`
-- **Sauvegarde automatique** : Script `./scripts/backup-database.sh`
+- **Sauvegarde & migrations** : Migrations versionnées dans `drizzle/` (utiliser scripts `migrate`, `syncdb`, `seed`)
 - **Guide sécurité** : Documentation complète dans `SECURITY.md`
 
 ### Commandes de sécurité
+
 ```bash
 # Vérifier les vulnérabilités
 npm audit
 
-# Créer une sauvegarde des données
-./scripts/backup-database.sh
+# (Exemple) Sauvegarde Postgres - à adapter à votre environnement
+# PowerShell (Windows):
+# pg_dump "$env:DATABASE_URL_LOCAL" > backup_local.sql
 
 # Copier le template d'environnement
-cp .env.example .env
+# PowerShell (Windows):
+copy .env.example .env
 ```
 
 ## 🌐 Déploiement
@@ -174,6 +172,13 @@ Le dossier `dist/` contient les fichiers prêts pour la production.
 
 - [SYNTHESIS.md](./SYNTHESIS.md) - Analyse détaillée du projet
 - [ROADMAP.md](./ROADMAP.md) - Feuille de route développement
+
+## 🧭 Standards & Gouvernance
+
+- La constitution du projet (principes, règles de développement, portes de qualité) est définie dans `.specify/memory/constitution.md`.
+- Conventions clés: TypeScript strict, Astro + React (îlots), Drizzle ORM + migrations, accessibilité (Radix UI), Tailwind CSS 4.
+- Qualité minimum: Lighthouse ≥90 (Perf, A11y, SEO, Best Practices) sur les pages principales.
+- Toute nouvelle fonctionnalité doit passer par un spec (template `.specify/templates/spec-template.md`) et un plan d’implémentation.
 
 ## 👥 Équipe
 
