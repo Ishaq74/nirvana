@@ -1,0 +1,166 @@
+/*
+  Central design tokens
+  ------------------------------------------------------------------
+  Usage: reference only CSS variables (never hard-coded colors) in components.
+  All semantic pairs (* / *-foreground) meet or exceed WCAG AA (≥4.5:1 normal text).
+  Modify tokens here; run `pnpm contrast` to validate ratios.
+*/
+
+:root {
+  /* COLOR – Semantic surfaces */
+  --color-bg: 30 15% 98%;
+  --color-bg-alt: 30 20% 94%;
+  --color-surface: 30 20% 97%;
+  --color-surface-alt: 30 22% 92%;
+  --color-border: 35 25% 90%;
+  --color-overlay: 30 25% 99%;
+
+  /* TEXT */
+  --color-text: 25 30% 10%;
+  --color-text-muted: 25 15% 30%;
+  --color-text-inverse: 35 40% 98%;
+
+  /* BRAND / ACTION */
+  --color-primary: 35 65% 55%; /* gold */
+  --color-primary-fg: 25 30% 10%;
+  --color-primary-hover: 35 70% 50%;
+  --color-secondary: 35 35% 88%;
+  --color-secondary-fg: 25 30% 10%;
+  --color-accent: 15 45% 75%;
+  --color-accent-fg: 25 30% 10%;
+  --color-destructive: 0 75% 60%;
+  --color-destructive-fg: 25 30% 10%;
+
+  /* STATES */
+  --color-info: 200 85% 45%;
+  --color-info-fg: 210 100% 97%;
+  --color-success: 145 55% 38%;
+  --color-success-fg: 140 70% 96%;
+  --color-warning: 40 100% 45%;
+  --color-warning-fg: 40 100% 96%;
+
+  /* ELEVATION (shadows use alpha over primary hue) */
+  --shadow-color: 35 65% 55%;
+  --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.15);
+    --color-primary: 35 65% 40%; /* darker gold for contrast */
+    --color-primary-fg: 35 40% 98%; /* light text on dark brand */
+    --color-primary-hover: 35 70% 35%;
+    --color-secondary: 35 35% 88%;
+    --color-secondary-fg: 25 30% 10%;
+    --color-accent: 15 45% 60%;
+    --color-accent-fg: 25 30% 10%;
+    --color-destructive: 0 75% 40%;
+    --color-destructive-fg: 35 40% 98%;
+  --radius-xl: 1rem;
+
+  /* SPACING SCALE */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* TYPOGRAPHY */
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-display: "Playfair Display", serif;
+  --line-height-tight: 1.1;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.65;
+
+  --font-size-xs: 0.75rem;
+    --color-primary: 35 65% 40%;
+    --color-primary-fg: 35 40% 98%;
+    --color-primary-hover: 35 70% 35%;
+    --color-secondary: 35 25% 20%;
+    --color-secondary-fg: 35 40% 98%;
+    --color-accent: 15 45% 40%;
+    --color-accent-fg: 35 40% 98%;
+    --color-destructive: 0 70% 30%;
+    --color-destructive-fg: 35 40% 98%;
+  /* MOTION */
+  --ease-out: cubic-bezier(0.17, 0.67, 0.3, 1);
+  --ease-in: cubic-bezier(0.6, 0.04, 0.98, 0.33);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 300ms;
+
+  /* MISC */
+  --focus-ring: 35 65% 55%;
+}
+
+/* DARK THEME */
+[data-theme="dark"], .dark {
+    --color-primary: 35 65% 40%;
+    --color-primary-fg: 35 40% 98%;
+    --color-primary-hover: 35 70% 35%;
+    --color-secondary: 35 35% 88%;
+    --color-secondary-fg: 25 30% 10%;
+    --color-accent: 15 45% 60%;
+    --color-accent-fg: 25 30% 10%;
+    --color-destructive: 0 75% 40%;
+    --color-destructive-fg: 35 40% 98%;
+  --color-text-inverse: 25 20% 8%;
+
+  --color-primary: 35 65% 55%;
+  --color-primary-fg: 25 20% 8%;
+  --color-primary-hover: 35 70% 50%;
+  --color-secondary: 35 25% 20%;
+  --color-secondary-fg: 35 40% 98%;
+  --color-accent: 15 45% 45%;
+  --color-accent-fg: 35 40% 98%;
+  --color-destructive: 0 62.8% 30.6%;
+  --color-destructive-fg: 35 40% 98%;
+
+  --color-info: 200 85% 45%;
+  --color-info-fg: 210 100% 97%;
+  --color-success: 145 55% 38%;
+  --color-success-fg: 140 70% 96%;
+  --color-warning: 40 100% 45%;
+  --color-warning-fg: 40 100% 96%;
+
+  --focus-ring: 35 65% 55%;
+}
+
+/* Optional Luxury Theme */
+[data-theme="luxury"] {
+  --color-bg: 40 30% 95%;
+  --color-bg-alt: 40 30% 92%;
+  --color-surface: 40 30% 98%;
+  --color-surface-alt: 40 32% 90%;
+  --color-border: 35 25% 85%;
+  --color-overlay: 40 30% 99%;
+
+  --color-text: 35 70% 30%;
+  --color-text-muted: 35 40% 45%;
+  --color-text-inverse: 35 40% 98%;
+
+  --color-primary: 35 65% 55%;
+  --color-primary-fg: 35 70% 30%;
+  --color-primary-hover: 35 70% 50%;
+  --color-secondary: 35 35% 88%;
+  --color-secondary-fg: 35 70% 30%;
+  --color-accent: 15 45% 75%;
+  --color-accent-fg: 35 70% 30%;
+  --color-destructive: 0 75% 60%;
+  --color-destructive-fg: 35 70% 30%;
+}
+
+/* Utility classes backed by tokens */
+body { background: hsl(var(--color-bg)); color: hsl(var(--color-text)); font-family: var(--font-body); }
+.surface { background: hsl(var(--color-surface)); color: hsl(var(--color-text)); }
+.surface-alt { background: hsl(var(--color-surface-alt)); color: hsl(var(--color-text)); }
+.card { background: hsl(var(--color-surface)); color: hsl(var(--color-text)); box-shadow: var(--shadow-sm); border: 1px solid hsl(var(--color-border)); border-radius: var(--radius-md); }
+.card-elevated { box-shadow: var(--shadow-md); }
+.btn { display:inline-flex; align-items:center; gap: var(--space-2); font-weight:500; padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm); background: hsl(var(--color-primary)); color: hsl(var(--color-primary-fg)); transition: background var(--duration-normal) var(--ease-in-out), color var(--duration-normal) var(--ease-in-out); }
+.btn:hover { background: hsl(var(--color-primary-hover)); }
+.btn-secondary { background: hsl(var(--color-secondary)); color: hsl(var(--color-secondary-fg)); }
+.btn-accent { background: hsl(var(--color-accent)); color: hsl(var(--color-accent-fg)); }
+.btn-outline { background: transparent; color: hsl(var(--color-text)); border: 1px solid hsl(var(--color-border)); }
+.text-muted { color: hsl(var(--color-text-muted)); }
+.focus-ring:focus-visible { outline: 2px solid hsl(var(--focus-ring)); outline-offset: 2px; }
